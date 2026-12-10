@@ -1,5 +1,7 @@
-import express, { type ErrorRequestHandler } from 'express';
+import express from 'express';
 import helmet from 'helmet';
+
+import { errorHandler, notFound } from './middlewares/error-handler.js';
 
 export const app = express();
 
@@ -11,13 +13,8 @@ app.get('/', (_req, res) => {
   res.json({ message: 'API de gastroOS funcionando' });
 });
 
-app.use((_req, res) => {
-  res.status(404).json({ message: 'Recurso no encontrado' });
-});
+// Each module registers its routes here, before notFound, for example:
+// app.use('/api/v1/tables', tablesRouter);
 
-// Without this, Express answers errors with the full stack trace.
-const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-  console.error(err);
-  res.status(500).json({ message: 'Ocurrió un error inesperado' });
-};
+app.use(notFound);
 app.use(errorHandler);
