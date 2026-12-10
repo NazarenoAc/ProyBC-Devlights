@@ -10,3 +10,10 @@ Desktop.ini
 
 # Logs
 *.log
+
+# Dependencias y artefactos de build
+node_modules/
+dist/
+.next/
+out/
+*.tsbuildinfo
