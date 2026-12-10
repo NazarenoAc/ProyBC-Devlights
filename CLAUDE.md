@@ -33,7 +33,7 @@ Actúa como un Senior Full Stack Developer y Software Architect. Construye gastr
 | UI propuesta | Tailwind CSS, shadcn/ui, Lucide |
 | Formularios / datos remotos | React Hook Form, Zod, TanStack Query |
 | Seguridad | Argon2id, JWT de acceso, refresh tokens rotativos, Helmet, rate limiting |
-| Calidad | ESLint, Prettier (sin pruebas automatizadas por decisión del equipo) |
+| Calidad | TypeScript estricto, Prettier (sin ESLint ni pruebas automatizadas, por decisión del equipo) |
 | Operación | Pino, MongoDB Atlas (replica set gestionado) para desarrollo |
 
 No reemplazar Express por Route Handlers o Server Actions de Next.js, ni MongoDB/Mongoose por otro proveedor u ORM. Next.js se encarga de la presentación; Express es la fuente de autoridad para permisos, reglas de negocio, estado y persistencia. Los Route Handlers o un proxy podrán utilizarse únicamente como transporte si es necesario, nunca para duplicar lógica de negocio.
@@ -46,7 +46,7 @@ Elegir versiones estables compatibles entre sí y con el runtime Node LTS soport
 2. Presentar un plan breve y dividir cada tarea en cambios verificables. Implementar solo la fase solicitada.
 3. Definir contratos, modelos, índices y validaciones junto a cada funcionalidad. No introducir módulos vacíos ni abstracciones innecesarias.
 4. Mantener el README al día con los comandos y la configuración reales. No se mantiene documentación aparte de arquitectura ni de la API (decisión del equipo).
-5. Ejecutar los chequeos correspondientes (`lint`, `typecheck`, `build`) y verificar manualmente lo implementado; informar resultados reales, cambios, limitaciones y tareas pendientes. Nunca afirmar que se verificó algo que no se ejecutó.
+5. Ejecutar los chequeos correspondientes (`typecheck`, `build`) y verificar manualmente lo implementado; informar resultados reales, cambios, limitaciones y tareas pendientes. Nunca afirmar que se verificó algo que no se ejecutó.
 6. No guardar secretos, contraseñas reales ni datos privados en código, fixtures, logs o commits. No ejecutar operaciones destructivas sobre bases de datos existentes sin autorización explícita.
 7. Ante una ambigüedad que cambie reglas de negocio, seguridad o alcance, señalarla y pedir una decisión. No ampliar el alcance por iniciativa propia.
 8. Usar inglés para identificadores y código; español rioplatense claro para textos de interfaz y documentación funcional. Mantener UTC para timestamps persistidos y mostrar fechas en la zona horaria del establecimiento.
@@ -368,10 +368,10 @@ El equipo decidió no usar pruebas automatizadas. Estos criterios se verifican m
 - Dashboard calcula totales y ocupación desde MongoDB, incluidos cero mesas y archivadas. Actividad y tiempos son reales y sobreviven al reinicio.
 - Alertas visuales accesibles; sonido activable mediante gesto y funcionamiento verificado en navegador real. No confundir evento entregado con atención física realizada.
 
-**Definition of Done:** flujo real de ADMIN creando mesa/QR → cliente abre carta → activación autorizada ocupa mesa → cliente llama → caja recibe alerta sin recargar → cajero avisa presencialmente al mozo → confirma atención → cliente recibe estado → caja registra consumos → cliente ve total real, divide y solicita cuenta → caja recibe alerta y confirma atención → cajero libera mesa manualmente. Persistencia, aislamiento, lint, typecheck y build correctos; README actualizado; sin datos hardcodeados fuera de seeds. El equipo debe realizar una prueba con dos dispositivos antes de declarar el MVP listo para piloto.
+**Definition of Done:** flujo real de ADMIN creando mesa/QR → cliente abre carta → activación autorizada ocupa mesa → cliente llama → caja recibe alerta sin recargar → cajero avisa presencialmente al mozo → confirma atención → cliente recibe estado → caja registra consumos → cliente ve total real, divide y solicita cuenta → caja recibe alerta y confirma atención → cajero libera mesa manualmente. Persistencia, aislamiento, typecheck y build correctos; README actualizado; sin datos hardcodeados fuera de seeds. El equipo debe realizar una prueba con dos dispositivos antes de declarar el MVP listo para piloto.
 
 ## 17. Convenciones de entrega
 
-Proporcionar en `backend/` y `frontend/` (según corresponda) los scripts `dev`, `build`, `lint`, `typecheck` y `seed:dev` conforme se implementen. Proporcionar `.env.example` por servicio, instrucciones para configurar el cluster MongoDB Atlas de desarrollo, arranque LAN y configuración de proxy/origen. Mantener README fiel a los comandos realmente disponibles. Documentar el acceso local desde teléfono y las diferencias entre HTTP local y HTTPS productivo. Mantener seed de desarrollo separado de migraciones y producción.
+Proporcionar en `backend/` y `frontend/` (según corresponda) los scripts `dev`, `build`, `typecheck` y `seed:dev` conforme se implementen. Proporcionar `.env.example` por servicio, instrucciones para configurar el cluster MongoDB Atlas de desarrollo, arranque LAN y configuración de proxy/origen. Mantener README fiel a los comandos realmente disponibles. Documentar el acceso local desde teléfono y las diferencias entre HTTP local y HTTPS productivo. Mantener seed de desarrollo separado de migraciones y producción.
 
 Al finalizar una tarea, indicar: cambios realizados, archivos relevantes, chequeos ejecutados y sus resultados, decisiones y limitaciones, próxima fase recomendada. No afirmar que el producto está desplegado o probado si no se verificó.

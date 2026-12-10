@@ -135,7 +135,7 @@ La ocupación y la atención son independientes. Una mesa puede estar ocupada y 
 | UI y formularios | Tailwind CSS, shadcn/ui, Lucide, React Hook Form |
 | Consultas / validación | TanStack Query, Zod |
 | Seguridad | Argon2id, JWT, refresh tokens rotativos, Helmet, rate limiting, RBAC |
-| Calidad | ESLint, Prettier |
+| Calidad | TypeScript estricto, Prettier |
 | Entorno | MongoDB Atlas (desarrollo), Pino |
 
 Next.js y Express son servicios independientes. MongoDB solo es accesible desde el backend. Socket.IO notifica cambios persistidos; la API REST y MongoDB son la fuente de verdad. Se propone un monolito modular, sin microservicios ni infraestructura innecesaria para el MVP.
@@ -265,7 +265,6 @@ Se ejecutan dentro de `backend/` o `frontend/`, según corresponda.
 |---|---|
 | `npm run dev` | Ejecutar el servicio en desarrollo |
 | `npm run build` | Compilar el servicio |
-| `npm run lint` | Revisar estilo y convenciones |
 | `npm run typecheck` | Verificar TypeScript |
 | `npm run seed:dev` | Crear datos mínimos de desarrollo de forma segura e idempotente |
 
@@ -305,4 +304,4 @@ A largo plazo, gastroOS podría ofrecerse como SaaS por establecimiento, con una
 
 ## Colaboración
 
-Consultar [CLAUDE.md](CLAUDE.md) antes de implementar. Trabajar por fases, mantener el alcance acordado y ejecutar `lint`, `typecheck` y `build` antes de integrar. El equipo definirá la licencia y condiciones de distribución antes de publicar el producto.
+Consultar [CLAUDE.md](CLAUDE.md) antes de implementar. Trabajar por fases, mantener el alcance acordado y ejecutar `typecheck` y `build` antes de integrar. El equipo definirá la licencia y condiciones de distribución antes de publicar el producto.
