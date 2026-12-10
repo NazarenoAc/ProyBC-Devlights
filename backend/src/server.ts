@@ -1,5 +1,10 @@
 import { app } from './app.js';
-import { connectDatabase, disconnectDatabase } from './config/database.js';
+import {
+  connectDatabase,
+  connectionHint,
+  disconnectDatabase,
+  ensureIndexes,
+} from './config/database.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -10,24 +15,17 @@ if (!MONGODB_URI) {
   process.exit(1);
 }
 
-function connectionHint(err: unknown): string {
-  const message = err instanceof Error ? err.message : '';
-  if (/bad auth|authentication failed/i.test(message)) {
-    return 'usuario o contraseña incorrectos en MONGODB_URI';
-  }
-  if (/ENOTFOUND|querySrv/i.test(message)) {
-    return 'no se encontró el cluster, revisá MONGODB_URI y tu conexión a internet';
-  }
-  if (err instanceof Error && err.name === 'MongooseServerSelectionError') {
-    return 'tu IP no está habilitada en Network Access de Atlas';
-  }
-  return 'revisá MONGODB_URI en backend/.env';
-}
-
 try {
   await connectDatabase(MONGODB_URI, MONGODB_DB_NAME);
 } catch (err) {
   console.error(`No se pudo conectar a MongoDB: ${connectionHint(err)}`);
+  process.exit(1);
+}
+
+try {
+  await ensureIndexes();
+} catch (err) {
+  console.error('No se pudieron crear los índices de la base:', err instanceof Error ? err.message : err);
   process.exit(1);
 }
 
