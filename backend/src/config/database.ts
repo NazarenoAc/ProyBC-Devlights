@@ -10,10 +10,6 @@ export async function connectDatabase(uri: string, dbName: string): Promise<void
   console.log(`Conectado correctamente a MongoDB Atlas (base: ${dbName})`);
 }
 
-export function isDatabaseReady(): boolean {
-  return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
-}
-
 export async function disconnectDatabase(): Promise<void> {
   await mongoose.disconnect();
 }

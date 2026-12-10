@@ -46,7 +46,7 @@ Elegir versiones estables compatibles entre sí y con el runtime Node LTS soport
 2. Presentar un plan breve y dividir cada tarea en cambios verificables. Implementar solo la fase solicitada.
 3. Definir contratos, modelos, índices y validaciones junto a cada funcionalidad. No introducir módulos vacíos ni abstracciones innecesarias.
 4. El README contiene solo la descripción funcional de la app; actualizarlo si cambia el alcance. No se mantiene documentación aparte de arquitectura, API ni instalación en el repositorio (decisión del equipo).
-5. Ejecutar los chequeos correspondientes (`typecheck`, `build`) y verificar manualmente lo implementado; informar resultados reales, cambios, limitaciones y tareas pendientes. Nunca afirmar que se verificó algo que no se ejecutó.
+5. Ejecutar los chequeos correspondientes (`build`, que también revisa los tipos) y verificar manualmente lo implementado; informar resultados reales, cambios, limitaciones y tareas pendientes. Nunca afirmar que se verificó algo que no se ejecutó.
 6. No guardar secretos, contraseñas reales ni datos privados en código, fixtures, logs o commits. No ejecutar operaciones destructivas sobre bases de datos existentes sin autorización explícita.
 7. Ante una ambigüedad que cambie reglas de negocio, seguridad o alcance, señalarla y pedir una decisión. No ampliar el alcance por iniciativa propia.
 8. Usar inglés para identificadores y código; español rioplatense claro para textos de interfaz y documentación funcional. Mantener UTC para timestamps persistidos y mostrar fechas en la zona horaria del establecimiento.
@@ -60,7 +60,6 @@ gastroOS/
 ├── CLAUDE.md
 ├── README.md
 ├── frontend/
-│   ├── .env.example
 │   ├── public/
 │   └── src/
 │       ├── app/
@@ -79,7 +78,6 @@ gastroOS/
 │       ├── providers/
 │       └── types/
 └── backend/
-    ├── .env.example
     └── src/
         ├── config/
         ├── middlewares/
@@ -306,7 +304,7 @@ Prefijo `/api/v1`. Validar body/params/query y autorizar todos los recursos. No 
 | POST | /service-requests/:id/accept | Personal |
 | POST | /service-requests/:id/resolve | Personal |
 | POST | /service-requests/:id/cancel | Personal |
-| GET | /health/live, /health/ready | Operación; sin datos sensibles |
+| GET | / | Público; confirma que la API está funcionando, sin datos sensibles |
 
 Definir DTOs explícitos. Respuestas de error consistentes (`code`, `message`, `requestId`, errores de campos permitidos). Utilizar 400/422, 401, 403, 404, 409, 429 y 500 según contrato. Evitar enumeración de recursos de otros tenants (404 cuando corresponda). Listados paginados con límites y filtros seguros. No exponer IDs de empleados ni historial privado en rutas públicas.
 
@@ -329,7 +327,7 @@ Express y Socket.IO comparten el servidor HTTP. REST procesa las operaciones y c
 - Preferir mismo origen mediante proxy hacia Express. Cookies HttpOnly, Secure en producción, SameSite adecuado y alcance mínimo; proteger operaciones mutantes (incluyendo join/login/logout según corresponda) contra CSRF mediante validación de origen y mecanismo de token apropiado. CORS restrictivo si se requiere otro origen; no usar wildcard con credenciales.
 - Helmet, CSP compatible con Next.js, HTTPS, límites de body, validación de ObjectId y allowlist de campos. No pasar req.body/req.query directamente a filtros MongoDB; evitar operadores NoSQL inyectados y mass assignment.
 - Rate limits independientes para auth, PIN, rutas públicas y llamados. PIN con expiración y bloqueo de intentos; no filtrar datos que permitan adivinarlo. No guardar secretos en query strings, QR, localStorage o logs.
-- Variables de entorno validadas al arrancar; `.env.example` sin secretos. Logs estructurados Pino con redacción de cookies, tokens, PIN y contraseñas. Errores internos sin stack traces públicos. Configurar trust proxy únicamente para proxies conocidos.
+- Variables de entorno validadas al arrancar; no hay `.env.example` en el repositorio (cada integrante arma su `.env` con las instrucciones que comparte el equipo). Logs estructurados Pino con redacción de cookies, tokens, PIN y contraseñas. Errores internos sin stack traces públicos. Configurar trust proxy únicamente para proxies conocidos.
 - Imágenes de orígenes permitidos; no realizar fetch de URLs arbitrarias desde el backend. No exponer información innecesaria en respuestas públicas.
 - Aplicar principios de mínimo privilegio, aislamiento entre establecimientos, actualizaciones de dependencias y revisión de vulnerabilidades. No confundir checklist con garantía absoluta de seguridad.
 
@@ -368,10 +366,10 @@ El equipo decidió no usar pruebas automatizadas. Estos criterios se verifican m
 - Dashboard calcula totales y ocupación desde MongoDB, incluidos cero mesas y archivadas. Actividad y tiempos son reales y sobreviven al reinicio.
 - Alertas visuales accesibles; sonido activable mediante gesto y funcionamiento verificado en navegador real. No confundir evento entregado con atención física realizada.
 
-**Definition of Done:** flujo real de ADMIN creando mesa/QR → cliente abre carta → activación autorizada ocupa mesa → cliente llama → caja recibe alerta sin recargar → cajero avisa presencialmente al mozo → confirma atención → cliente recibe estado → caja registra consumos → cliente ve total real, divide y solicita cuenta → caja recibe alerta y confirma atención → cajero libera mesa manualmente. Persistencia, aislamiento, typecheck y build correctos; README coherente con el alcance; sin datos hardcodeados fuera de seeds. El equipo debe realizar una prueba con dos dispositivos antes de declarar el MVP listo para piloto.
+**Definition of Done:** flujo real de ADMIN creando mesa/QR → cliente abre carta → activación autorizada ocupa mesa → cliente llama → caja recibe alerta sin recargar → cajero avisa presencialmente al mozo → confirma atención → cliente recibe estado → caja registra consumos → cliente ve total real, divide y solicita cuenta → caja recibe alerta y confirma atención → cajero libera mesa manualmente. Persistencia, aislamiento y build correctos; README coherente con el alcance; sin datos hardcodeados fuera de seeds. El equipo debe realizar una prueba con dos dispositivos antes de declarar el MVP listo para piloto.
 
 ## 17. Convenciones de entrega
 
-Proporcionar en `backend/` y `frontend/` (según corresponda) los scripts `dev`, `build`, `typecheck` y `seed:dev` conforme se implementen. Proporcionar `.env.example` por servicio, con comentarios suficientes para completarlo. Las instrucciones de instalación y entorno (Atlas, arranque LAN, acceso desde teléfono) se comparten con el equipo fuera del repositorio; avisar cuando cambien. Mantener seed de desarrollo separado de migraciones y producción.
+Proporcionar en `backend/` y `frontend/` (según corresponda) los scripts `dev`, `build`, `start` y `seed:dev` conforme se implementen. Las variables de cada `.env`, las instrucciones de instalación y del entorno (Atlas, arranque LAN, acceso desde teléfono) se comparten con el equipo fuera del repositorio; avisar cuando cambien. Mantener seed de desarrollo separado de migraciones y producción.
 
 Al finalizar una tarea, indicar: cambios realizados, archivos relevantes, chequeos ejecutados y sus resultados, decisiones y limitaciones, próxima fase recomendada. No afirmar que el producto está desplegado o probado si no se verificó.
