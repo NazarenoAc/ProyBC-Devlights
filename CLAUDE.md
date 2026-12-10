@@ -34,7 +34,7 @@ Actúa como un Senior Full Stack Developer y Software Architect. Construye gastr
 | Formularios / datos remotos | React Hook Form, Zod, TanStack Query |
 | Seguridad | Argon2id, JWT de acceso, refresh tokens rotativos, Helmet, rate limiting |
 | Calidad | TypeScript estricto, Prettier (sin ESLint ni pruebas automatizadas, por decisión del equipo) |
-| Operación | Pino, MongoDB Atlas (replica set gestionado) para desarrollo |
+| Operación | MongoDB Atlas (replica set gestionado) para desarrollo; sin librería de logs por ahora (decisión del equipo) |
 
 No reemplazar Express por Route Handlers o Server Actions de Next.js, ni MongoDB/Mongoose por otro proveedor u ORM. Next.js se encarga de la presentación; Express es la fuente de autoridad para permisos, reglas de negocio, estado y persistencia. Los Route Handlers o un proxy podrán utilizarse únicamente como transporte si es necesario, nunca para duplicar lógica de negocio.
 
@@ -306,7 +306,7 @@ Prefijo `/api/v1`. Validar body/params/query y autorizar todos los recursos. No 
 | POST | /service-requests/:id/cancel | Personal |
 | GET | / | Público; confirma que la API está funcionando, sin datos sensibles |
 
-Definir DTOs explícitos. Respuestas de error consistentes (`code`, `message`, `requestId`, errores de campos permitidos). Utilizar 400/422, 401, 403, 404, 409, 429 y 500 según contrato. Evitar enumeración de recursos de otros tenants (404 cuando corresponda). Listados paginados con límites y filtros seguros. No exponer IDs de empleados ni historial privado en rutas públicas.
+Definir DTOs explícitos. Respuestas de error consistentes y simples: `{ message }`, más `fields` con el error de cada campo cuando los datos son inválidos. Utilizar 400/422, 401, 403, 404, 409, 429 y 500 según contrato. Evitar enumeración de recursos de otros tenants (404 cuando corresponda). Listados paginados con límites y filtros seguros. No exponer IDs de empleados ni historial privado en rutas públicas.
 
 ## 12. Socket.IO y sincronización
 
@@ -321,13 +321,13 @@ Express y Socket.IO comparten el servidor HTTP. REST procesa las operaciones y c
 
 ## 13. Seguridad obligatoria
 
-- `authenticate`, `authorize`, `tenantGuard`, `validate`, `authenticateCustomerSession`, `rateLimiter`, `requestLogger`, `notFound`, `errorHandler` reutilizables. La autorización por recurso se aplica también en los servicios/consultas.
+- `authenticate`, `authorize`, `tenantGuard`, `validate`, `authenticateCustomerSession`, `rateLimiter`, `notFound`, `errorHandler` reutilizables. La autorización por recurso se aplica también en los servicios/consultas.
 - Argon2id con parámetros revisados según guías vigentes y capacidad del servidor. Login con respuestas genéricas y limitación por IP/cuenta. No incluir passwordHash en DTOs.
 - JWT de acceso breve con firma, algoritmo permitido, issuer, audience y expiración verificados; refresh rotativo de alta entropía almacenado como hash, con revocación y detección de reutilización. Cerrar/revocar sesiones al desactivar cuenta; comprobar usuario y tenant activos.
 - Preferir mismo origen mediante proxy hacia Express. Cookies HttpOnly, Secure en producción, SameSite adecuado y alcance mínimo; proteger operaciones mutantes (incluyendo join/login/logout según corresponda) contra CSRF mediante validación de origen y mecanismo de token apropiado. CORS restrictivo si se requiere otro origen; no usar wildcard con credenciales.
 - Helmet, CSP compatible con Next.js, HTTPS, límites de body, validación de ObjectId y allowlist de campos. No pasar req.body/req.query directamente a filtros MongoDB; evitar operadores NoSQL inyectados y mass assignment.
 - Rate limits independientes para auth, PIN, rutas públicas y llamados. PIN con expiración y bloqueo de intentos; no filtrar datos que permitan adivinarlo. No guardar secretos en query strings, QR, localStorage o logs.
-- Variables de entorno validadas al arrancar; no hay `.env.example` en el repositorio (cada integrante arma su `.env` con las instrucciones que comparte el equipo). Logs estructurados Pino con redacción de cookies, tokens, PIN y contraseñas. Errores internos sin stack traces públicos. Configurar trust proxy únicamente para proxies conocidos.
+- Variables de entorno validadas al arrancar; no hay `.env.example` en el repositorio (cada integrante arma su `.env` con las instrucciones que comparte el equipo). Sin librería de logs por ahora: usar `console` solo para errores y nunca imprimir contraseñas, PIN, tokens, cookies, el body de los pedidos ni la URI de la base. Errores internos sin stack traces públicos. Configurar trust proxy únicamente para proxies conocidos.
 - Imágenes de orígenes permitidos; no realizar fetch de URLs arbitrarias desde el backend. No exponer información innecesaria en respuestas públicas.
 - Aplicar principios de mínimo privilegio, aislamiento entre establecimientos, actualizaciones de dependencias y revisión de vulnerabilidades. No confundir checklist con garantía absoluta de seguridad.
 
