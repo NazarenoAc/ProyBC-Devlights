@@ -7,7 +7,6 @@
     "dev": "tsx watch --env-file=.env src/server.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file=.env dist/server.js",
-    "seed:dev": "tsx --env-file=.env src/seed-dev.ts",
     "format": "prettier --write ."
   },
   "dependencies": {
@@ -34,5 +33,9 @@
   "allowScripts": {
     "argon2@0.45.2": true,
     "esbuild@0.28.2": true
+  },
+  "prettier": {
+    "singleQuote": true,
+    "printWidth": 120
   }
 }

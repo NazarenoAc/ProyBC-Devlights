@@ -15,6 +15,12 @@ if (!MONGODB_URI) {
   process.exit(1);
 }
 
+if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
+  console.error('Falta JWT_SECRET en backend/.env (mínimo 32 caracteres). Generalo con:');
+  console.error(`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`);
+  process.exit(1);
+}
+
 try {
   await connectDatabase(MONGODB_URI, MONGODB_DB_NAME);
 } catch (err) {
