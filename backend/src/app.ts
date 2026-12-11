@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { errorHandler, notFound } from './middlewares/error-handler.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { establishmentRouter } from './modules/establishments/establishments.routes.js';
+import { tablesRouter } from './modules/tables/tables.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 
 export const app = express();
@@ -24,6 +25,7 @@ app.get('/', (_req, res) => {
 app.use('/api/v1/auth', authRouter);
 app.use('/api/v1/users', usersRouter);
 app.use('/api/v1/establishment', establishmentRouter);
+app.use('/api/v1/tables', tablesRouter);
 
 app.use(notFound);
 app.use(errorHandler);

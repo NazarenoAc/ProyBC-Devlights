@@ -40,12 +40,21 @@ export const updateTableSchema = z
   })
   .refine((data) => Object.keys(data).length > 0, 'No hay cambios para guardar');
 
+// Optional text for query strings: an empty value means "no filter".
+const optionalQueryText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .transform((value) => (value === '' ? undefined : value));
+
 // ?page=1&limit=20&sector=Salón&status=AVAILABLE&search=8
 export const listTablesQuery = paginationQuery.extend({
-  sector: z.string().trim().max(60).optional(),
+  sector: optionalQueryText(60),
   status: z.enum(TABLE_STATUSES).optional(),
   // Table number or name; the service escapes it before using it as a regular expression.
-  search: z.string().trim().max(80).optional(),
+  search: optionalQueryText(80),
 });
 
 export type CreateTableInput = z.infer<typeof createTableSchema>;
