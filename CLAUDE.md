@@ -12,7 +12,8 @@ Actúa como un Senior Full Stack Developer y Software Architect. Construye gastr
 
 ### Decisiones de producto no negociables
 
-- El administrador configura el establecimiento, el personal, las mesas, los QR y la carta.
+- El administrador configura el establecimiento, el personal y la carta.
+- El cajero administra las mesas y sus QR (alta, edición, desactivación, archivado y regeneración) y opera el salón desde su panel.
 - El cajero utiliza el dashboard para administrar la operación del salón y coordinar presencialmente a los mozos.
 - El mozo realiza la atención tradicional: va y vuelve de caja, donde recibe indicaciones del cajero. **No utiliza un teléfono, no tiene panel móvil ni necesita una cuenta en el MVP.**
 - El cliente escanea el QR de su mesa con su propio celular, consulta la carta y, con sesión autorizada, puede llamar al mozo, consultar su cuenta, pedirla y dividirla entre comensales sin registrarse.
@@ -32,7 +33,7 @@ Actúa como un Senior Full Stack Developer y Software Architect. Construye gastr
 | Tiempo real | Socket.IO (servidor Express y cliente React) |
 | UI propuesta | Tailwind CSS, shadcn/ui, Lucide |
 | Formularios / datos remotos | React Hook Form, Zod, TanStack Query |
-| Seguridad | Argon2id, JWT de acceso, refresh tokens rotativos, Helmet, rate limiting |
+| Seguridad | Argon2id, JWT en cookie HttpOnly (sin refresh tokens en el MVP), Helmet, rate limiting |
 | Calidad | TypeScript estricto, Prettier (sin ESLint ni pruebas automatizadas, por decisión del equipo) |
 | Operación | MongoDB Atlas (replica set gestionado) para desarrollo; sin librería de logs por ahora (decisión del equipo) |
 
@@ -118,8 +119,8 @@ Cada dominio incluye, donde corresponda, `<domain>.routes.ts`, `.controller.ts`,
 | Acción | ADMIN | CASHIER | Cliente QR |
 |---|---|---|---|
 | Gestionar usuarios de su establecimiento y configuración | Sí | No | No |
-| Crear, editar, desactivar, archivar mesas | Sí | No | No |
-| Regenerar QR | Sí | No | No |
+| Crear, editar, desactivar, archivar mesas | Sí | Sí | No |
+| Regenerar QR | Sí | Sí | No |
 | Ver/descargar QR | Sí | Sí | No |
 | Ver dashboard operativo y mesas | Sí | Sí | No |
 | Habilitar llegada, ocupar manualmente, cerrar sesiones | Sí | Sí | No |
@@ -133,7 +134,7 @@ Cada dominio incluye, donde corresponda, `<domain>.routes.ts`, `.controller.ts`,
 
 El mozo es un actor físico sin acceso al sistema. No crear rol WAITER, cuentas, asignaciones de mozos ni interfaces personales para ellos en este MVP. La única excepción visual es el monitor compartido opcional de solo lectura, administrado desde caja. La identificación de mozos individuales podría ser una evolución futura; las métricas iniciales son del servicio de caja/salón, no de desempeño individual de mozos.
 
-Cada usuario de personal pertenece a un único establecimiento en esta versión. ADMIN y CASHIER comparten layout con navegación y acciones condicionadas por permisos. No existe un superadmin global ni alta pública de establecimientos en el MVP. Crear un seed de desarrollo explícito e idempotente, sin credenciales predefinidas de producción.
+Cada usuario de personal pertenece a un único establecimiento en esta versión. ADMIN y CASHIER comparten layout con navegación y acciones condicionadas por permisos. No existe un superadmin global ni alta pública de establecimientos en el MVP. No hay seed: en desarrollo, el establecimiento y su primer ADMIN se crean con `POST /api/v1/auth/register` (por ejemplo desde Thunder Client), ruta que no existe con `NODE_ENV=production`. Los cajeros, mesas y carta se crean desde el panel.
 
 ## 6. Dashboard y gestión de mesas (primera prioridad)
 
@@ -150,7 +151,7 @@ Cada usuario de personal pertenece a un único establecimiento en esta versión.
 - Vista de tarjetas como pantalla principal del salón y listado alternativo; búsqueda por nombre/número y filtros por sector y estado.
 - Alta individual, edición, habilitación/deshabilitación, archivado lógico. Alta masiva por rango como mejora después de validar alta individual; si se incorpora, limitar tamaño y usar comportamiento atómico documentado.
 - Número positivo único por establecimiento, incluso en archivadas (no reutilizar inicialmente); nombre opcional, capacidad entera positiva y sector opcional.
-- Acciones de QR: ver, descargar PNG/SVG, imprimir, copiar enlace y regenerar (solo ADMIN, con confirmación).
+- Acciones de QR: ver, descargar PNG/SVG, imprimir, copiar enlace y regenerar (personal, con confirmación).
 - Acciones de operación: habilitar llegada (PIN), ocupar manualmente, consultar duración e historial, liberar mesa.
 - Ocupación: AVAILABLE (habilitada, sin sesión activa), OCCUPIED (sesión activa), INACTIVE (deshabilitada); archivadas fuera de la operación normal. No implementar reservas.
 - La ocupación se deriva de la sesión y el estado habilitado. Una llegada preparada se muestra como indicación adicional, no como ocupación. El estado de atención es independiente.
@@ -242,7 +243,6 @@ Colecciones iniciales (nombres físicos pueden ajustarse manteniendo significado
 |---|---|
 | establishments | name, slug, timezone, logoUrl, brandColor, isActive, timestamps |
 | users | establishmentId, name, email, passwordHash, role ADMIN/CASHIER, isActive, timestamps |
-| refreshSessions | userId, tokenHash, familyId, expiresAt, revokedAt, timestamps |
 | tables | establishmentId, number, name, capacity, sector, qrToken, isActive, archivedAt, operationVersion, timestamps |
 | tableSessions | establishmentId, tableId, status ACTIVE/CLOSED, openedAt, openedBy nullable, openingSource QR/STAFF, closedAt, closedBy, guestCount opcional, timestamps |
 | tableAdmissions | establishmentId, tableId, tableSessionId opcional, pinDigest, expiresAt, attempts, state, issuedBy, timestamps |
@@ -272,17 +272,18 @@ Prefijo `/api/v1`. Validar body/params/query y autorizar todos los recursos. No 
 
 | Método | Endpoint | Permiso |
 |---|---|---|
-| POST | /auth/login, /auth/refresh, /auth/logout | Según flujo de auth |
+| POST | /auth/login, /auth/logout | Según flujo de auth |
+| POST | /auth/register | Solo desarrollo (no existe en producción); crea un establecimiento y su primer ADMIN |
 | GET | /auth/me | Personal |
 | GET / POST | /users | ADMIN |
 | PATCH | /users/:id | ADMIN |
 | GET / PATCH | /establishment | Lectura personal; edición ADMIN |
 | GET | /dashboard/overview, /dashboard/activity | Personal |
-| GET / POST | /tables | Lectura personal; alta ADMIN |
-| GET / PATCH / DELETE | /tables/:id | Lectura personal; edición/archivo ADMIN |
-| POST | /tables/bulk | ADMIN, posterior al CRUD individual |
+| GET / POST | /tables | Personal |
+| GET / PATCH / DELETE | /tables/:id | Personal |
+| POST | /tables/bulk | Personal, posterior al CRUD individual |
 | GET | /tables/:id/qr | Personal |
-| POST | /tables/:id/qr/regenerate | ADMIN |
+| POST | /tables/:id/qr/regenerate | Personal |
 | POST | /tables/:id/admissions | Personal; preparar PIN |
 | POST | /tables/:id/sessions | Personal; ocupar manualmente |
 | GET | /tables/:id/sessions, /tables/:id/sessions/active | Personal |
@@ -323,8 +324,8 @@ Express y Socket.IO comparten el servidor HTTP. REST procesa las operaciones y c
 
 - `authenticate`, `authorize`, `tenantGuard`, `validate`, `authenticateCustomerSession`, `rateLimiter`, `notFound`, `errorHandler` reutilizables. La autorización por recurso se aplica también en los servicios/consultas.
 - Argon2id con parámetros revisados según guías vigentes y capacidad del servidor. Login con respuestas genéricas y limitación por IP/cuenta. No incluir passwordHash en DTOs.
-- JWT de acceso breve con firma, algoritmo permitido, issuer, audience y expiración verificados; refresh rotativo de alta entropía almacenado como hash, con revocación y detección de reutilización. Cerrar/revocar sesiones al desactivar cuenta; comprobar usuario y tenant activos.
-- Preferir mismo origen mediante proxy hacia Express. Cookies HttpOnly, Secure en producción, SameSite adecuado y alcance mínimo; proteger operaciones mutantes (incluyendo join/login/logout según corresponda) contra CSRF mediante validación de origen y mecanismo de token apropiado. CORS restrictivo si se requiere otro origen; no usar wildcard con credenciales.
+- Un único JWT por sesión de personal, con duración de un turno (12 h), firma, algoritmo permitido, issuer, audience y expiración verificados. Sin refresh tokens en el MVP (decisión del equipo): al vencer, se vuelve a iniciar sesión. Comprobar en cada pedido que el usuario y el tenant sigan activos, así desactivar una cuenta la deja afuera de inmediato.
+- Preferir mismo origen mediante proxy hacia Express. Cookies HttpOnly, Secure en producción, SameSite adecuado y alcance mínimo; en el MVP la protección CSRF se apoya en cookies `SameSite=Lax` y mismo origen, sin validación de origen ni token adicional (decisión del equipo). CORS restrictivo si se requiere otro origen; no usar wildcard con credenciales.
 - Helmet, CSP compatible con Next.js, HTTPS, límites de body, validación de ObjectId y allowlist de campos. No pasar req.body/req.query directamente a filtros MongoDB; evitar operadores NoSQL inyectados y mass assignment.
 - Rate limits independientes para auth, PIN, rutas públicas y llamados. PIN con expiración y bloqueo de intentos; no filtrar datos que permitan adivinarlo. No guardar secretos en query strings, QR, localStorage o logs.
 - Variables de entorno validadas al arrancar; no hay `.env.example` en el repositorio (cada integrante arma su `.env` con las instrucciones que comparte el equipo). Sin librería de logs por ahora: usar `console` solo para errores y nunca imprimir contraseñas, PIN, tokens, cookies, el body de los pedidos ni la URI de la base. Errores internos sin stack traces públicos. Configurar trust proxy únicamente para proxies conocidos.
@@ -340,7 +341,7 @@ Diseño SaaS profesional inspirado en Qrolla, con marca propia, sidebar, tarjeta
 | Fase | Entrega verificable |
 |---|---|
 | 0. Base | Repo, runtime, TypeScript, Express, MongoDB replica set, configuración validada, middlewares globales y scripts |
-| 1. Acceso | Login, ADMIN/CASHIER, establecimiento, seed, permisos y aislamiento |
+| 1. Acceso | Login, ADMIN/CASHIER, establecimiento, permisos y aislamiento |
 | 2. Mesas + QR (primera entrega funcional) | CRUD de mesas, dashboard de métricas básicas, QR real descargable, ruta pública que identifica mesa y negocio desde un teléfono |
 | 3. Carta | Categorías, productos reales, publicación, disponibilidad y menú QR |
 | 4. Sesiones | PIN/llegada, activación automática autorizada, ocupación manual, cierre e historial, verificación de concurrencia |
@@ -366,10 +367,10 @@ El equipo decidió no usar pruebas automatizadas. Estos criterios se verifican m
 - Dashboard calcula totales y ocupación desde MongoDB, incluidos cero mesas y archivadas. Actividad y tiempos son reales y sobreviven al reinicio.
 - Alertas visuales accesibles; sonido activable mediante gesto y funcionamiento verificado en navegador real. No confundir evento entregado con atención física realizada.
 
-**Definition of Done:** flujo real de ADMIN creando mesa/QR → cliente abre carta → activación autorizada ocupa mesa → cliente llama → caja recibe alerta sin recargar → cajero avisa presencialmente al mozo → confirma atención → cliente recibe estado → caja registra consumos → cliente ve total real, divide y solicita cuenta → caja recibe alerta y confirma atención → cajero libera mesa manualmente. Persistencia, aislamiento y build correctos; README coherente con el alcance; sin datos hardcodeados fuera de seeds. El equipo debe realizar una prueba con dos dispositivos antes de declarar el MVP listo para piloto.
+**Definition of Done:** flujo real de cajero creando mesa/QR → cliente abre carta → activación autorizada ocupa mesa → cliente llama → caja recibe alerta sin recargar → cajero avisa presencialmente al mozo → confirma atención → cliente recibe estado → caja registra consumos → cliente ve total real, divide y solicita cuenta → caja recibe alerta y confirma atención → cajero libera mesa manualmente. Persistencia, aislamiento y build correctos; README coherente con el alcance; sin datos hardcodeados. El equipo debe realizar una prueba con dos dispositivos antes de declarar el MVP listo para piloto.
 
 ## 17. Convenciones de entrega
 
-Proporcionar en `backend/` y `frontend/` (según corresponda) los scripts `dev`, `build`, `start` y `seed:dev` conforme se implementen. Las variables de cada `.env`, las instrucciones de instalación y del entorno (Atlas, arranque LAN, acceso desde teléfono) se comparten con el equipo fuera del repositorio; avisar cuando cambien. Mantener seed de desarrollo separado de migraciones y producción.
+Proporcionar en `backend/` y `frontend/` (según corresponda) los scripts `dev`, `build` y `start` conforme se implementen. Las variables de cada `.env`, las instrucciones de instalación y del entorno (Atlas, arranque LAN, acceso desde teléfono) se comparten con el equipo fuera del repositorio; avisar cuando cambien.
 
 Al finalizar una tarea, indicar: cambios realizados, archivos relevantes, chequeos ejecutados y sus resultados, decisiones y limitaciones, próxima fase recomendada. No afirmar que el producto está desplegado o probado si no se verificó.

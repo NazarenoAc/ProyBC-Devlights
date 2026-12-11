@@ -18,14 +18,14 @@ En un salón con muchas mesas, los clientes esperan para recibir la carta, para 
 
 | Actor | Qué hace |
 |---|---|
-| **Administrador** | Configura el local, el personal, las mesas, los códigos QR y la carta. |
-| **Cajero** | Maneja el salón desde el panel: ve el estado de las mesas, recibe los llamados y pedidos de cuenta, avisa al mozo, registra lo que consume cada mesa y libera las mesas cuando se van los clientes. |
+| **Administrador** | Configura el local, el personal y la carta. |
+| **Cajero** | Maneja el salón desde el panel: crea y administra las mesas y sus códigos QR, ve el estado de las mesas, recibe los llamados y pedidos de cuenta, avisa al mozo, registra lo que consume cada mesa y libera las mesas cuando se van los clientes. |
 | **Mozo** | Atiende de forma tradicional: va y vuelve de caja. **No usa celular ni tiene cuenta en el sistema.** |
 | **Cliente** | Escanea el QR de su mesa, consulta la carta y, con el PIN que le da la caja, llama al mozo, consulta, pide y divide su cuenta. |
 
 ## Cómo funciona
 
-1. El administrador crea las mesas y obtiene un QR imprimible para cada una.
+1. El cajero crea las mesas y obtiene un QR imprimible para cada una.
 2. Cuando llega un grupo, el cajero habilita la mesa y les da un **PIN temporal**.
 3. Los clientes escanean el QR y ven la carta sin necesidad de PIN. Para las acciones privadas ingresan el PIN, que confirma que están sentados en esa mesa. El primer ingreso ocupa la mesa automáticamente; los demás comensales se suman a la misma sesión.
 4. El cliente toca **«Llamar al mozo»**. La mesa se resalta en el panel del cajero con una alerta.
@@ -45,6 +45,8 @@ El PIN evita que una foto del QR sirva para ocupar una mesa o hacer llamados des
 - División exacta en partes iguales. Si el total no se divide justo, algunos pagan un centavo más para que la suma dé exacto. Por ejemplo, $48.500 entre 3 son dos pagos de $16.166,67 y uno de $16.166,66.
 
 ### Para el cajero (computadora o tablet)
+- Alta, edición, desactivación y archivado de mesas, con número, capacidad y sector.
+- Códigos QR para ver, descargar, imprimir y regenerar.
 - Panel con indicadores reales: mesas disponibles, ocupadas, inactivas y solicitudes pendientes.
 - Grilla de mesas con estados por color, ícono y texto: disponible, ocupada, llamado al mozo, cuenta solicitada, atención en curso e inactiva.
 - Alertas visuales y sonoras en tiempo real. Un llamado y un pedido de cuenta pueden convivir en la misma mesa.
@@ -52,8 +54,7 @@ El PIN evita que una foto del QR sirva para ocupar una mesa o hacer llamados des
 - Historial de aperturas, cierres y solicitudes.
 
 ### Para el administrador
-- Alta, edición, desactivación y archivado de mesas, con número, capacidad y sector.
-- Códigos QR para ver, descargar, imprimir y regenerar.
+- Todo lo que hace el cajero, más:
 - Gestión de la carta: categorías y productos, con publicación y disponibilidad.
 - Gestión del personal: administradores y cajeros.
 
