@@ -10,8 +10,8 @@ import { usersRouter } from './modules/users/users.routes.js';
 export const app = express();
 
 app.disable('x-powered-by');
-// Only the Next.js proxy on this same machine is trusted to say the real client IP.
-app.set('trust proxy', 'loopback');
+// The X-Forwarded-For header is not trusted: the Next.js proxy passes on whatever the client sends,
+// so anyone could fake their IP. Without trust proxy, req.ip is the address that really connected.
 app.use(helmet());
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());

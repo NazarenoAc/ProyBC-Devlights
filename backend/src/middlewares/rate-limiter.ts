@@ -17,6 +17,8 @@ export function rateLimiter(limit: number, minutes: number, options: Options = {
     ...(options.key && { keyGenerator: options.key }),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    // A faked X-Forwarded-For is ignored on purpose (see app.ts); no need to warn about it.
+    validate: { xForwardedForHeader: false },
     message: {
       message: 'Demasiados intentos. Esperá unos minutos y volvé a probar.',
     },

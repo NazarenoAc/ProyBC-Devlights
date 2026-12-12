@@ -8,15 +8,16 @@ import { loginSchema, registerSchema } from './auth.validation.js';
 
 export const authRouter = Router();
 
-// Failed logins: at most 10 every 15 minutes per IP, and 5 per account (email).
-// Successful logins do not count.
+// Failed logins: at most 50 every 15 minutes per IP, and 5 per account (email).
+// Successful logins do not count. Through the Next.js proxy every user shares one IP,
+// so the IP limit is high enough that a few typos do not lock out the whole team.
 const loginEmail = (req: Request) =>
   `login:${String(req.body?.email ?? '')
     .trim()
     .toLowerCase()}`;
 authRouter.post(
   '/login',
-  rateLimiter(10, 15, { onlyFailed: true }),
+  rateLimiter(50, 15, { onlyFailed: true }),
   rateLimiter(5, 15, { onlyFailed: true, key: loginEmail }),
   validate({ body: loginSchema }),
   login,
