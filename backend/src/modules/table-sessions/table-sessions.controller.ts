@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { closeSession, getActiveSession, listSessions, openSession } from './table-sessions.service.js';
+import { closeSession, getActiveSession, issueAdmission, listSessions, openSession } from './table-sessions.service.js';
 import type { OpenSessionInput } from './table-sessions.validation.js';
 
 type IdParams = { id: string };
@@ -25,4 +25,12 @@ export async function history(req: Request, res: Response): Promise<void> {
 export async function active(req: Request, res: Response): Promise<void> {
   const { id } = req.params as IdParams;
   res.json(await getActiveSession(req.auth, id));
+}
+
+export async function admit(req: Request, res: Response): Promise<void> {
+  const { id } = req.params as IdParams;
+  const admission = await issueAdmission(req.auth, id);
+  // The PIN must not stay in any cache.
+  res.set('Cache-Control', 'no-store');
+  res.status(201).json(admission);
 }

@@ -21,6 +21,12 @@ if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
   process.exit(1);
 }
 
+if (!process.env.PIN_SECRET || process.env.PIN_SECRET.length < 32) {
+  console.error('Falta PIN_SECRET en backend/.env (mínimo 32 caracteres). Generalo con:');
+  console.error(`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`);
+  process.exit(1);
+}
+
 if (!process.env.PUBLIC_APP_URL) {
   console.error('Falta PUBLIC_APP_URL en backend/.env (por ejemplo http://192.168.0.15:3000, con la IP de tu PC).');
   process.exit(1);

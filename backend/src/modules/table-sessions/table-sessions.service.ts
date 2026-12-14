@@ -1,6 +1,7 @@
-import type { Types } from 'mongoose';
+import { Types } from 'mongoose';
 
 import { HttpError } from '../../errors/http-error.js';
+import { generatePin, pinDigest } from '../../utils/pin.js';
 import { withTableLock } from '../../utils/with-table-lock.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { TableModel } from '../tables/table.model.js';
@@ -146,4 +147,66 @@ export async function getActiveSession(auth: Auth, tableId: string) {
     status: 'ACTIVE',
   });
   return { session: active ? toTableSessionDto(active) : null };
+}
+
+// How long a new PIN can be used to enter the table.
+const PIN_LIFETIME_MS = 10 * 60_000;
+
+// The cashier enables the arrival of a group and tells them the PIN in person. If the table is
+// already occupied, the PIN lets more customers join that same session. A new PIN cancels the
+// previous one of the table. The PIN is answered only here, once; it is never stored or logged.
+export async function issueAdmission(auth: Auth, tableId: string) {
+  return withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
+    if (!table.isActive) throw new HttpError(409, 'La mesa está desactivada');
+
+    const active = await TableSessionModel.findOne({
+      establishmentId: auth.establishmentId,
+      tableId: table._id,
+      status: 'ACTIVE',
+    })
+      .select('_id')
+      .session(session);
+
+    await TableAdmissionModel.updateMany(
+      { establishmentId: auth.establishmentId, tableId: table._id, state: 'ACTIVE' },
+      { $set: { state: 'REVOKED' } },
+      { session },
+    );
+
+    const pin = generatePin();
+    const admissionId = new Types.ObjectId();
+    const expiresAt = new Date(Date.now() + PIN_LIFETIME_MS);
+    await TableAdmissionModel.create(
+      [
+        {
+          _id: admissionId,
+          establishmentId: auth.establishmentId,
+          tableId: table._id,
+          tableSessionId: active?._id ?? null,
+          pinDigest: pinDigest(admissionId, pin),
+          expiresAt,
+          issuedBy: auth.userId,
+        },
+      ],
+      { session },
+    );
+
+    await recordAudit(
+      {
+        establishmentId: auth.establishmentId,
+        actorType: 'USER',
+        actorId: auth.userId,
+        action: 'table-admission.issued',
+        resourceType: 'table-admission',
+        resourceId: admissionId,
+        metadata: { tableNumber: table.number, forOpenSession: active !== null },
+      },
+      session,
+    );
+    return {
+      pin,
+      expiresAt: expiresAt.toISOString(),
+      tableSessionId: active?._id.toString() ?? null,
+    };
+  });
 }
