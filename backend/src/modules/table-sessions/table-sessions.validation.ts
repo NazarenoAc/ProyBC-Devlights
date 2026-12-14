@@ -8,3 +8,10 @@ export const openSessionSchema = z
   .default({});
 
 export type OpenSessionInput = z.infer<typeof openSessionSchema>;
+
+// The PIN a customer types to enter the table.
+export const joinTableSchema = z.object({
+  pin: z.string().regex(/^\d{6}$/, 'El PIN tiene 6 números'),
+});
+
+export type JoinTableInput = z.infer<typeof joinTableSchema>;

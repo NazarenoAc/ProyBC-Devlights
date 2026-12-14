@@ -1,7 +1,8 @@
 import type { Request, Response } from 'express';
 
+import { CUSTOMER_COOKIE, customerCookieOptions, getCustomerSession, joinTable } from './customer-access.service.js';
 import { closeSession, getActiveSession, issueAdmission, listSessions, openSession } from './table-sessions.service.js';
-import type { OpenSessionInput } from './table-sessions.validation.js';
+import type { JoinTableInput, OpenSessionInput } from './table-sessions.validation.js';
 
 type IdParams = { id: string };
 
@@ -33,4 +34,21 @@ export async function admit(req: Request, res: Response): Promise<void> {
   // The PIN must not stay in any cache.
   res.set('Cache-Control', 'no-store');
   res.status(201).json(admission);
+}
+
+type QrParams = { qrToken: string };
+
+export async function join(req: Request, res: Response): Promise<void> {
+  const { qrToken } = req.params as QrParams;
+  const { pin } = req.body as JoinTableInput;
+  const { token } = await joinTable(qrToken, pin, req.cookies?.[CUSTOMER_COOKIE]);
+  if (token) res.cookie(CUSTOMER_COOKIE, token, customerCookieOptions);
+  res.set('Cache-Control', 'no-store');
+  res.json({ authorized: true });
+}
+
+export async function customerSession(req: Request, res: Response): Promise<void> {
+  const { qrToken } = req.params as QrParams;
+  res.set('Cache-Control', 'no-store');
+  res.json(await getCustomerSession(qrToken, req.cookies?.[CUSTOMER_COOKIE]));
 }

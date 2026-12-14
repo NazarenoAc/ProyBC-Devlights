@@ -7,7 +7,11 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { dashboardRouter } from './modules/dashboard/dashboard.routes.js';
 import { establishmentRouter } from './modules/establishments/establishments.routes.js';
 import { publicRouter } from './modules/public/public.routes.js';
-import { tableSessionsByTableRouter, tableSessionsRouter } from './modules/table-sessions/table-sessions.routes.js';
+import {
+  tableSessionsByTableRouter,
+  tableSessionsPublicRouter,
+  tableSessionsRouter,
+} from './modules/table-sessions/table-sessions.routes.js';
 import { tablesRouter } from './modules/tables/tables.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 
@@ -34,6 +38,7 @@ app.use('/api/v1/tables', tablesRouter);
 app.use('/api/v1/table-sessions', tableSessionsRouter);
 app.use('/api/v1/dashboard', dashboardRouter);
 app.use('/api/v1/public', publicRouter);
+app.use('/api/v1/public', tableSessionsPublicRouter);
 
 app.use(notFound);
 app.use(errorHandler);
