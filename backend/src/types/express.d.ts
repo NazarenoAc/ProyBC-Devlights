@@ -11,6 +11,13 @@ declare global {
         establishmentId: Types.ObjectId;
         role: UserRole;
       };
+      // Customer who entered the table with the PIN. Only set on routes that use the
+      // authenticateCustomerSession middleware.
+      customer: {
+        establishmentId: Types.ObjectId;
+        tableId: Types.ObjectId;
+        tableSessionId: Types.ObjectId;
+      };
     }
   }
 }

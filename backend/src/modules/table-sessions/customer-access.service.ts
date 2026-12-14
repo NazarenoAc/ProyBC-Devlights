@@ -44,7 +44,7 @@ function sameDigest(a: string, b: string): boolean {
 }
 
 // The table behind a QR, only if it and its establishment are in service.
-async function findPublicTable(qrToken: string) {
+export async function findPublicTable(qrToken: string) {
   const table = await TableModel.findOne({ qrToken, archivedAt: null, isActive: true }).select('establishmentId');
   if (!table) throw new HttpError(404, TABLE_NOT_FOUND);
   const establishmentActive = await EstablishmentModel.exists({ _id: table.establishmentId, isActive: true });
