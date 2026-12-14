@@ -60,3 +60,10 @@ export const listTablesQuery = paginationQuery.extend({
 export type CreateTableInput = z.infer<typeof createTableSchema>;
 export type UpdateTableInput = z.infer<typeof updateTableSchema>;
 export type ListTablesQuery = z.infer<typeof listTablesQuery>;
+
+// ?format=png (default) or ?format=svg
+export const qrQuery = z.object({
+  format: z.enum(['png', 'svg']).default('png'),
+});
+
+export type QrFormat = z.infer<typeof qrQuery>['format'];

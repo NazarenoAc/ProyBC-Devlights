@@ -1,7 +1,20 @@
 import type { Request, Response } from 'express';
 
-import { archiveTable, createTable, getTable, listTables, updateTable } from './tables.service.js';
-import type { CreateTableInput, ListTablesQuery, UpdateTableInput } from './tables.validation.js';
+import {
+  archiveTable,
+  createTable,
+  getTable,
+  getTableQr,
+  listTables,
+  regenerateTableQr,
+  updateTable,
+} from './tables.service.js';
+import type {
+  CreateTableInput,
+  ListTablesQuery,
+  QrFormat,
+  UpdateTableInput,
+} from './tables.validation.js';
 
 type IdParams = { id: string };
 
@@ -27,4 +40,21 @@ export async function archive(req: Request, res: Response): Promise<void> {
   const { id } = req.params as IdParams;
   await archiveTable(req.auth, id);
   res.status(204).end();
+}
+
+export async function qr(req: Request, res: Response): Promise<void> {
+  const { id } = req.params as IdParams;
+  const { format } = req.query as unknown as { format: QrFormat };
+  const image = await getTableQr(req.auth, id, format);
+
+  res.set('Content-Type', image.format === 'svg' ? 'image/svg+xml; charset=utf-8' : 'image/png');
+  res.set('Content-Disposition', `inline; filename="mesa-${image.number}-qr.${image.format}"`);
+  // Regenerating the QR replaces the token, so the image must not be cached.
+  res.set('Cache-Control', 'no-store');
+  res.send(image.body);
+}
+
+export async function regenerateQr(req: Request, res: Response): Promise<void> {
+  const { id } = req.params as IdParams;
+  res.json(await regenerateTableQr(req.auth, id));
 }
