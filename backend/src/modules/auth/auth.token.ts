@@ -1,7 +1,6 @@
 import type { CookieOptions } from 'express';
 import { jwtVerify, SignJWT } from 'jose';
 
-// Staff session: one JWT in an HttpOnly cookie that lasts a shift. No refresh tokens in the MVP.
 export const SESSION_COOKIE = 'gastroos_session';
 const SESSION_HOURS = 12;
 const ISSUER = 'gastroos';
@@ -31,7 +30,6 @@ export function signSessionToken(userId: string): Promise<string> {
 
 export const SESSION_MAX_AGE_MS = SESSION_HOURS * 60 * 60 * 1000;
 
-// Returns the user id, or null if the token is missing, forged, expired or for someone else.
 export async function verifySessionToken(token: string): Promise<string | null> {
   try {
     const { payload } = await jwtVerify(token, secretKey(), {

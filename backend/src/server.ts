@@ -1,3 +1,5 @@
+import { createServer } from 'node:http';
+
 import { app } from './app.js';
 import {
   connectDatabase,
@@ -5,6 +7,7 @@ import {
   disconnectDatabase,
   ensureIndexes,
 } from './config/database.js';
+import { attachSockets, closeSockets } from './sockets/index.js';
 
 const PORT = Number(process.env.PORT ?? 4000);
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -46,13 +49,17 @@ try {
   process.exit(1);
 }
 
-const server = app.listen(PORT, () => {
+// Express and Socket.IO share the same HTTP server.
+const server = createServer(app);
+attachSockets(server);
+server.listen(PORT, () => {
   console.log(`Servidor corriendo en http://localhost:${PORT}`);
 });
 
 async function shutdown(): Promise<void> {
   console.log('Apagando el servidor...');
-  server.close();
+  // Closes the real-time connections and the HTTP server.
+  await closeSockets();
   await disconnectDatabase();
   process.exit(0);
 }
