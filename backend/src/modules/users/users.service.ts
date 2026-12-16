@@ -68,7 +68,11 @@ export async function updateUser(auth: Auth, userId: string, input: UpdateUserIn
   }
 
   const { password, ...fields } = input;
-  const changes = password ? { ...fields, passwordHash: await hashPassword(password) } : fields;
+  const changes: Record<string, unknown> = password
+    ? { ...fields, passwordHash: await hashPassword(password) }
+    : fields;
+  // A new password or a deactivation closes the user's open sessions on every device.
+  if (password || input.isActive === false) changes.sessionsValidFrom = new Date();
 
   // Filtering by establishmentId: a user from another establishment answers 404, as if it did not exist.
   const user = await UserModel.findOneAndUpdate(

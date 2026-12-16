@@ -28,7 +28,8 @@ tableSessionsRouter.post('/:id/close', staff, validate({ params: idParams }), cl
 export const tableSessionsPublicRouter = Router();
 
 // Limits count per table, not per IP: behind the Next.js proxy every customer has the same IP.
-const perTable = (prefix: string) => (req: Request) => `${prefix}:${String(req.params.qrToken)}`;
+// Trimmed like the validation does, so adding spaces to the QR does not give a fresh count.
+const perTable = (prefix: string) => (req: Request) => `${prefix}:${String(req.params.qrToken).trim()}`;
 
 // Enter with the PIN. Wrong PINs are also counted on the PIN itself, which locks after a few.
 tableSessionsPublicRouter.post(

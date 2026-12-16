@@ -24,6 +24,13 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     res.status(413).json({ message: 'El pedido es demasiado grande' });
     return;
   }
+  // Other errors of a badly built request (unsupported charset or encoding, aborted upload...).
+  // They are the client's fault, so they are answered as such and not logged as server errors.
+  const status: unknown = err?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    res.status(status).json({ message: 'No se pudo leer el pedido' });
+    return;
+  }
 
   console.error(err);
   res.status(500).json({ message: 'Ocurrió un error inesperado' });
