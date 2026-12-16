@@ -15,6 +15,7 @@ import {
 } from './modules/table-sessions/table-sessions.routes.js';
 import { tablesRouter } from './modules/tables/tables.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
+import { categoriesRouter } from './modules/categories/categories.routes.js';
 
 export const app = express();
 
@@ -42,6 +43,7 @@ app.use('/api/v1/public', publicRouter);
 app.use('/api/v1/public', tableSessionsPublicRouter);
 app.use('/api/v1/public', serviceRequestsPublicRouter);
 app.use('/api/v1/service-requests', serviceRequestsRouter);
+app.use('/api/v1/categories', categoriesRouter);
 
 app.use(notFound);
 app.use(errorHandler);
