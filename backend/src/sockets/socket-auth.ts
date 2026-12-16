@@ -9,7 +9,7 @@ import { UserModel } from '../modules/users/user.model.js';
 // Who is behind a connection. The server fills this in from the cookies; the browser never says
 // which room it wants.
 export type SocketIdentity =
-  | { kind: 'staff'; establishmentId: string }
+  | { kind: 'staff'; userId: string; establishmentId: string }
   | { kind: 'customer'; tableSessionId: string; expiresAt: Date };
 
 function parseCookies(header: string | undefined): Record<string, string> {
@@ -27,18 +27,21 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return cookies;
 }
 
-// Same checks as the authenticate middleware: valid token, and the user and the establishment
-// still active.
+// Same checks as the authenticate middleware (keep them in sync): valid token, the user and the
+// establishment still active, and the session not closed by a password change or a deactivation.
 async function identifyStaff(cookies: Record<string, string>): Promise<SocketIdentity | null> {
   const token = cookies[SESSION_COOKIE];
-  const userId = token ? await verifySessionToken(token) : null;
-  if (!userId || !Types.ObjectId.isValid(userId)) return null;
+  const verified = token ? await verifySessionToken(token) : null;
+  if (!verified || !Types.ObjectId.isValid(verified.userId)) return null;
 
-  const user = await UserModel.findById(userId).select('establishmentId isActive');
+  const user = await UserModel.findById(verified.userId).select('establishmentId isActive sessionsValidFrom');
   if (!user?.isActive) return null;
+  const revoked =
+    user.sessionsValidFrom && verified.issuedAt < Math.floor(user.sessionsValidFrom.getTime() / 1000);
+  if (revoked) return null;
   const establishmentActive = await EstablishmentModel.exists({ _id: user.establishmentId, isActive: true });
   if (!establishmentActive) return null;
-  return { kind: 'staff', establishmentId: user.establishmentId.toString() };
+  return { kind: 'staff', userId: user._id.toString(), establishmentId: user.establishmentId.toString() };
 }
 
 // Same checks as authenticateCustomerSession: the QR must be in service and the credential valid,

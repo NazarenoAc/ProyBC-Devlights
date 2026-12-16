@@ -12,6 +12,7 @@ export type SocketEvent =
 
 const staffRoom = (establishmentId: string) => `establishment:${establishmentId}:staff`;
 const customerRoom = (tableSessionId: string) => `table-session:${tableSessionId}:customer`;
+const userRoom = (userId: string) => `user:${userId}`;
 
 let io: Server | null = null;
 
@@ -40,7 +41,7 @@ export function attachSockets(server: HttpServer): Server {
     const identity = socket.data.identity as SocketIdentity;
 
     if (identity.kind === 'staff') {
-      void socket.join(staffRoom(identity.establishmentId));
+      void socket.join([staffRoom(identity.establishmentId), userRoom(identity.userId)]);
       return;
     }
 
@@ -65,6 +66,11 @@ export function emitToSession(tableSessionId: { toString(): string }, event: Soc
 // When a session is closed, its customers lose the real-time connection.
 export function disconnectSession(tableSessionId: { toString(): string }): void {
   io?.in(customerRoom(tableSessionId.toString())).disconnectSockets(true);
+}
+
+// When a user is deactivated or changes password, their open connections are cut right away.
+export function disconnectUser(userId: { toString(): string }): void {
+  io?.in(userRoom(userId.toString())).disconnectSockets(true);
 }
 
 export async function closeSockets(): Promise<void> {

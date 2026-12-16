@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 
 import { HttpError } from '../../errors/http-error.js';
 import { hashPassword } from '../../utils/password.js';
+import { disconnectUser } from '../../sockets/index.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { UserModel, type User } from './user.model.js';
 import type { CreateUserInput, UpdateUserInput } from './users.validation.js';
@@ -81,6 +82,8 @@ export async function updateUser(auth: Auth, userId: string, input: UpdateUserIn
     { returnDocument: 'after', runValidators: true },
   );
   if (!user) throw new HttpError(404, 'Usuario no encontrado');
+  // Same moment as sessionsValidFrom: the open real-time connections of that user are closed too.
+  if (password || input.isActive === false) disconnectUser(user._id);
 
   await recordAudit({
     establishmentId: auth.establishmentId,

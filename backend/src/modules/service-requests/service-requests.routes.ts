@@ -14,7 +14,7 @@ import {
 } from './service-requests.validation.js';
 
 // Counted per table, not per IP: behind the Next.js proxy every customer has the same IP.
-const perTable = (prefix: string) => (req: Request) => `${prefix}:${String(req.params.qrToken)}`;
+const perTable = (prefix: string) => (req: Request) => `${prefix}:${String(req.params.qrToken).trim()}`;
 
 // Mounted on /api/v1/public: the customer, from the phone, with a valid session.
 export const serviceRequestsPublicRouter = Router();
