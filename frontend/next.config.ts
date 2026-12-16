@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
             source: '/api/:path*',
             destination: `${backendUrl}/api/:path*`,
         },
+        {
+            // Real time: Socket.IO also goes through the same origin.
+            source: '/socket.io/:path*',
+            destination: `${backendUrl}/socket.io/:path*`,
+        },
         ];
     },
 };

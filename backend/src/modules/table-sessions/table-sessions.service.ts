@@ -3,7 +3,9 @@ import { Types } from 'mongoose';
 import { HttpError } from '../../errors/http-error.js';
 import { generatePin, pinDigest } from '../../utils/pin.js';
 import { withTableLock } from '../../utils/with-table-lock.js';
+import { disconnectSession, emitToStaff } from '../../sockets/index.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { announceCancelledRequests, cancelOpenRequestsOfSession } from '../service-requests/service-requests.service.js';
 import { TableModel } from '../tables/table.model.js';
 import { CustomerAccessModel } from './customer-access.model.js';
 import { TableAdmissionModel } from './table-admission.model.js';
@@ -80,7 +82,7 @@ export async function closeSession(auth: Auth, sessionId: string) {
   );
   if (!found) throw new HttpError(404, 'Sesión no encontrada');
 
-  return withTableLock({ establishmentId: auth.establishmentId, tableId: found.tableId }, async (table, session) => {
+  const { dto, cancelledIds } = await withTableLock({ establishmentId: auth.establishmentId, tableId: found.tableId }, async (table, session) => {
     const now = new Date();
     const closed = await TableSessionModel.findOneAndUpdate(
       { _id: found._id, establishmentId: auth.establishmentId, status: 'ACTIVE' },
@@ -99,7 +101,8 @@ export async function closeSession(auth: Auth, sessionId: string) {
       { $set: { state: 'REVOKED' } },
       { session },
     );
-    // FABRI-12: cancel the open service requests of this session here, inside this same transaction.
+    // Whatever the table still had open is cancelled in this same transaction.
+    const cancelledIds = await cancelOpenRequestsOfSession(auth, closed._id, session);
 
     await recordAudit(
       {
@@ -113,8 +116,14 @@ export async function closeSession(auth: Auth, sessionId: string) {
       },
       session,
     );
-    return toTableSessionDto(closed);
+    return { dto: toTableSessionDto(closed), cancelledIds };
   });
+
+  // After the commit: tell the cashier's screens and cut the real-time connection of the customers.
+  await announceCancelledRequests(auth.establishmentId, cancelledIds);
+  emitToStaff(auth.establishmentId, 'table-session:closed', { tableSessionId: dto.id, tableId: dto.tableId });
+  disconnectSession(dto.id);
+  return dto;
 }
 
 // The table must belong to the establishment. Archived tables still show their history.

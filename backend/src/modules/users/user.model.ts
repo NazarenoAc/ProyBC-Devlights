@@ -13,6 +13,9 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, required: true, enum: USER_ROLES },
     isActive: { type: Boolean, required: true, default: true },
+    // Sessions started before this moment no longer work. Set when the password changes or the
+    // user is deactivated, so a stolen session cannot be used again later.
+    sessionsValidFrom: { type: Date, default: null },
   },
   { timestamps: true },
 );

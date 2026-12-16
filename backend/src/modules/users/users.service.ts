@@ -2,6 +2,7 @@ import type { Types } from 'mongoose';
 
 import { HttpError } from '../../errors/http-error.js';
 import { hashPassword } from '../../utils/password.js';
+import { disconnectUser } from '../../sockets/index.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { UserModel, type User } from './user.model.js';
 import type { CreateUserInput, UpdateUserInput } from './users.validation.js';
@@ -68,7 +69,11 @@ export async function updateUser(auth: Auth, userId: string, input: UpdateUserIn
   }
 
   const { password, ...fields } = input;
-  const changes = password ? { ...fields, passwordHash: await hashPassword(password) } : fields;
+  const changes: Record<string, unknown> = password
+    ? { ...fields, passwordHash: await hashPassword(password) }
+    : fields;
+  // A new password or a deactivation closes the user's open sessions on every device.
+  if (password || input.isActive === false) changes.sessionsValidFrom = new Date();
 
   // Filtering by establishmentId: a user from another establishment answers 404, as if it did not exist.
   const user = await UserModel.findOneAndUpdate(
@@ -77,6 +82,8 @@ export async function updateUser(auth: Auth, userId: string, input: UpdateUserIn
     { returnDocument: 'after', runValidators: true },
   );
   if (!user) throw new HttpError(404, 'Usuario no encontrado');
+  // Same moment as sessionsValidFrom: the open real-time connections of that user are closed too.
+  if (password || input.isActive === false) disconnectUser(user._id);
 
   await recordAudit({
     establishmentId: auth.establishmentId,

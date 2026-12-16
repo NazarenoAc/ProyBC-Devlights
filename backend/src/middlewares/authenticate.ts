@@ -10,14 +10,18 @@ import { UserModel, type UserRole } from '../modules/users/user.model.js';
 // It checks the database on every request, so a deactivated user is locked out right away.
 export const authenticate: RequestHandler = async (req, _res, next) => {
   const token: unknown = req.cookies?.[SESSION_COOKIE];
-  const userId = typeof token === 'string' ? await verifySessionToken(token) : null;
-  if (!userId || !Types.ObjectId.isValid(userId)) {
+  const verified = typeof token === 'string' ? await verifySessionToken(token) : null;
+  if (!verified || !Types.ObjectId.isValid(verified.userId)) {
     throw new HttpError(401, 'Tenés que iniciar sesión');
   }
 
-  const user = await UserModel.findById(userId).select('establishmentId role isActive');
+  const user = await UserModel.findById(verified.userId).select('establishmentId role isActive sessionsValidFrom');
+  // A session started before the last password change or deactivation no longer works.
+  // The token only keeps whole seconds, so the moment is rounded down the same way.
+  const revoked = user?.sessionsValidFrom && verified.issuedAt < Math.floor(user.sessionsValidFrom.getTime() / 1000);
   const establishmentActive =
     user?.isActive &&
+    !revoked &&
     (await EstablishmentModel.exists({
       _id: user.establishmentId,
       isActive: true,
