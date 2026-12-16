@@ -42,6 +42,23 @@ export type DashboardOverview = {
     pendingAdmissions: number;
 };
 
+export type ActivityAction =
+    | 'table-session.opened'
+    | 'table-session.closed'
+    | 'service-request.created'
+    | 'service-request.accepted'
+    | 'service-request.resolved'
+    | 'service-request.cancelled';
+
+export type DashboardActivityItem = {
+    id: string;
+    action: ActivityAction;
+    actorType: 'USER' | 'CUSTOMER' | 'SYSTEM';
+    tableNumber: number | null;
+    requestType: 'CALL_WAITER' | 'REQUEST_BILL' | null;
+    createdAt: string | null;
+};
+
 export const ROLE_LABELS: Record<UserRole, string> = {
     ADMIN: 'Administrador',
     CASHIER: 'Cajero',

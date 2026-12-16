@@ -1,8 +1,39 @@
+import { AuditEventModel } from '../audit/audit.model.js';
 import { TableAdmissionModel } from '../table-sessions/table-admission.model.js';
 import { TableSessionModel } from '../table-sessions/table-session.model.js';
 import { TableModel } from '../tables/table.model.js';
 
 type Auth = Express.Request['auth'];
+
+// Actions shown in the recent activity list: session openings/closures and attention requests.
+export const ACTIVITY_ACTIONS = [
+  'table-session.opened',
+  'table-session.closed',
+  'service-request.created',
+  'service-request.accepted',
+  'service-request.resolved',
+  'service-request.cancelled',
+] as const;
+export type ActivityAction = (typeof ACTIVITY_ACTIONS)[number];
+
+type ActivityDoc = {
+  _id: { toString(): string };
+  action: string;
+  actorType: string;
+  metadata?: unknown;
+  createdAt?: Date;
+};
+
+// Only the metadata fields the panel needs, validated by type. Anything else stored in the
+// audit event is never returned.
+function activityMeta(metadata: unknown): { tableNumber: number | null; requestType: string | null } {
+  if (typeof metadata !== 'object' || metadata === null) return { tableNumber: null, requestType: null };
+  const data = metadata as Record<string, unknown>;
+  const tableNumber = typeof data.tableNumber === 'number' ? data.tableNumber : null;
+  const requestType =
+    data.type === 'CALL_WAITER' || data.type === 'REQUEST_BILL' ? (data.type as string) : null;
+  return { tableNumber, requestType };
+}
 
 interface OverviewRow {
   totalTables: number;
@@ -70,5 +101,36 @@ export async function getDashboardOverview(auth: Auth) {
     occupancyPercent: enabledTables === 0 ? 0 : Math.round((occupiedTables / enabledTables) * 100),
     activeSessions: activeTableIds.length,
     pendingAdmissions,
+  };
+}
+
+// Recent operational activity of the establishment, newest first, paginated.
+export async function getDashboardActivity(auth: Auth, page: number, limit: number) {
+  const filter = { establishmentId: auth.establishmentId, action: { $in: ACTIVITY_ACTIONS } };
+
+  const [events, total] = await Promise.all([
+    AuditEventModel.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .lean<ActivityDoc[]>(),
+    AuditEventModel.countDocuments(filter),
+  ]);
+
+  return {
+    items: events.map((event) => {
+      const meta = activityMeta(event.metadata);
+      return {
+        id: event._id.toString(),
+        action: event.action as ActivityAction,
+        actorType: event.actorType,
+        tableNumber: meta.tableNumber,
+        requestType: meta.requestType,
+        createdAt: event.createdAt?.toISOString() ?? null,
+      };
+    }),
+    total,
+    page,
+    limit,
   };
 }
