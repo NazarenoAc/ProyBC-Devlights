@@ -38,6 +38,8 @@ export type DashboardOverview = {
     inactiveTables: number;
     totalCapacity: number;
     occupancyPercent: number;
+    activeSessions: number;
+    pendingAdmissions: number;
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
