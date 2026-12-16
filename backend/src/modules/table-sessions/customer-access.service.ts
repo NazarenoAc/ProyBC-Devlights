@@ -6,6 +6,7 @@ import type { Types } from 'mongoose';
 import { HttpError } from '../../errors/http-error.js';
 import { pinDigest } from '../../utils/pin.js';
 import { withTableLock } from '../../utils/with-table-lock.js';
+import { emitToStaff } from '../../sockets/index.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { EstablishmentModel } from '../establishments/establishment.model.js';
 import { TableModel } from '../tables/table.model.js';
@@ -67,7 +68,16 @@ export async function findCustomerAccess(token: string | undefined, tableId: Typ
   return sessionOpen ? access : null;
 }
 
-type JoinResult = { ok: true; token: string; expiresAt: Date } | { ok: false; status: number; message: string };
+type OpenedSession = { tableSessionId: string; tableId: string };
+type JoinResult =
+  | {
+      ok: true;
+      token: string;
+      expiresAt: Date;
+      // Set only when this PIN opened a new session, to notify the staff after the commit.
+      opened?: OpenedSession | undefined;
+    }
+  | { ok: false; status: number; message: string };
 
 // A customer types the PIN the cashier gave them. The first valid PIN opens the session (the table
 // becomes occupied); the rest of the group joins that same session. Each device gets its own
@@ -109,6 +119,7 @@ export async function joinTable(qrToken: string, pin: string, currentToken: stri
       }
 
       let tableSessionId = admission.tableSessionId;
+      let opened: OpenedSession | undefined;
       if (!tableSessionId) {
         // First valid PIN: the table becomes occupied. If the cashier occupied it by hand in the
         // meantime, the customer joins that session instead.
@@ -128,6 +139,10 @@ export async function joinTable(qrToken: string, pin: string, currentToken: stri
           );
           if (!created) throw new Error('No se pudo crear la sesión');
           tableSessionId = created._id;
+          opened = {
+            tableSessionId: created._id.toString(),
+            tableId: lockedTable._id.toString(),
+          };
           await recordAudit(
             {
               establishmentId: lockedTable.establishmentId,
@@ -160,11 +175,13 @@ export async function joinTable(qrToken: string, pin: string, currentToken: stri
         ],
         { session },
       );
-      return { ok: true, token, expiresAt };
+      return { ok: true, token, expiresAt, opened };
     },
   );
 
   if (!result.ok) throw new HttpError(result.status, result.message);
+  // After the commit: the cashier's panel switches the table to OCCUPIED right away.
+  if (result.opened) emitToStaff(table.establishmentId, 'table-session:opened', result.opened);
   return { token: result.token };
 }
 

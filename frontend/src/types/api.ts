@@ -59,6 +59,45 @@ export type DashboardActivityItem = {
     createdAt: string | null;
 };
 
+export type TableStatus = 'AVAILABLE' | 'OCCUPIED' | 'INACTIVE';
+
+export type TableActiveSession = {
+    id: string;
+    openedAt: string;
+    guestCount: number | null;
+    openingSource: 'QR' | 'STAFF';
+};
+
+export type TableDto = {
+    id: string;
+    number: number;
+    name: string | null;
+    capacity: number;
+    sector: string | null;
+    status: TableStatus;
+    isActive: boolean;
+    activeSession: TableActiveSession | null;
+    qrToken: string;
+    qrUrl: string;
+    createdAt: string | null;
+};
+
+export type TableSessionDto = {
+    id: string;
+    tableId: string;
+    status: 'ACTIVE' | 'CLOSED';
+    openingSource: 'QR' | 'STAFF';
+    openedAt: string;
+    closedAt: string | null;
+    guestCount: number | null;
+};
+
+export type TableAdmissionDto = {
+    pin: string;
+    expiresAt: string;
+    tableSessionId: string | null;
+};
+
 export const ROLE_LABELS: Record<UserRole, string> = {
     ADMIN: 'Administrador',
     CASHIER: 'Cajero',

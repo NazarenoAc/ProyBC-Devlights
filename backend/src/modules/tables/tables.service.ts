@@ -4,6 +4,7 @@ import type { QueryFilter, Types } from 'mongoose';
 import QRCode from 'qrcode';
 
 import { HttpError } from '../../errors/http-error.js';
+import { emitToStaff } from '../../sockets/index.js';
 import { withTableLock } from '../../utils/with-table-lock.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { TableAdmissionModel } from '../table-sessions/table-admission.model.js';
@@ -167,6 +168,7 @@ export async function createTable(auth: Auth, input: CreateTableInput) {
       resourceId: table._id,
       metadata: { number: table.number },
     });
+    emitToStaff(auth.establishmentId, 'table:updated', { tableId: table._id.toString() });
     return toTableDto(table);
   } catch (err) {
     if (isDuplicateKey(err)) throw new HttpError(409, 'Ya existe una mesa con ese número');
@@ -176,7 +178,7 @@ export async function createTable(auth: Auth, input: CreateTableInput) {
 
 export async function updateTable(auth: Auth, tableId: string, input: UpdateTableInput) {
   try {
-    return await withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
+    const dto = await withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
       const active = await TableSessionModel.findOne({
         establishmentId: auth.establishmentId,
         tableId: table._id,
@@ -216,6 +218,8 @@ export async function updateTable(auth: Auth, tableId: string, input: UpdateTabl
       );
       return toTableDto(table, toActiveSessionSummary(active));
     });
+    emitToStaff(auth.establishmentId, 'table:updated', { tableId: dto.id });
+    return dto;
   } catch (err) {
     if (isDuplicateKey(err)) throw new HttpError(409, 'Ya existe una mesa con ese número');
     throw err;
@@ -255,6 +259,7 @@ export async function archiveTable(auth: Auth, tableId: string) {
       session,
     );
   });
+  emitToStaff(auth.establishmentId, 'table:updated', { tableId });
 }
 
 // The QR image is generated on demand and never stored in the database.
@@ -279,7 +284,7 @@ export async function getTableQr(auth: Auth, tableId: string, format: QrFormat) 
 // A new token invalidates the previous printed QR and any pending arrival. Regeneration is blocked
 // while the table has an active session so a group being served is not interrupted.
 export async function regenerateTableQr(auth: Auth, tableId: string) {
-  return withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
+  const dto = await withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
     const active = await TableSessionModel.exists({
       establishmentId: auth.establishmentId,
       tableId: table._id,
@@ -312,4 +317,6 @@ export async function regenerateTableQr(auth: Auth, tableId: string) {
     );
     return toTableDto(table, null);
   });
+  emitToStaff(auth.establishmentId, 'table:updated', { tableId: dto.id });
+  return dto;
 }
