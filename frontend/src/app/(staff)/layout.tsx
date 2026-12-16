@@ -7,7 +7,9 @@ import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingSkeleton } from '@/components/common/loading-skeleton';
 import { StaffShell } from '@/components/layout/staff-shell';
 import { useSession } from '@/features/auth/use-session';
+import { AlertsProvider } from '@/features/service-requests/alerts-provider';
 import { ApiError } from '@/lib/api-client';
+import { SocketProvider } from '@/providers/socket-provider';
 
 // Todo lo que está dentro de (staff) pide sesión. El backend vuelve a verificarla en cada pedido.
 export default function StaffLayout({ children }: { children: ReactNode }) {
@@ -36,5 +38,11 @@ export default function StaffLayout({ children }: { children: ReactNode }) {
         );
     }
 
-    return <StaffShell session={session.data}>{children}</StaffShell>;
+    return (
+        <SocketProvider>
+            <AlertsProvider>
+                <StaffShell session={session.data}>{children}</StaffShell>
+            </AlertsProvider>
+        </SocketProvider>
+    );
 }

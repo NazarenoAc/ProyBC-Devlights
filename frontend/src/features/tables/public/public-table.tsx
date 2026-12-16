@@ -6,6 +6,7 @@ import { QrCode, UtensilsCrossed } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingSkeleton } from '@/components/common/loading-skeleton';
+import { CustomerActionBar } from '@/features/service-requests/customer/customer-action-bar';
 import { ApiError, api } from '@/lib/api-client';
 
 export type PublicTableData = {
@@ -82,7 +83,8 @@ export function PublicTable({ qrToken }: { qrToken: string }) {
         ) : null}
       </header>
 
-      {/* Aquí agrega Valen la carta (features/menu) y Fabri la barra fija de acciones. */}
+      {/* Aquí agrega Valen la carta (features/menu). Valen también pasa a la barra sus botones de cuenta. */}
+      <CustomerActionBar qrToken={qrToken} />
     </main>
   );
 }
