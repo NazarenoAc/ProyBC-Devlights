@@ -9,6 +9,7 @@ import {
     Menu,
     Settings,
     Users,
+    UtensilsCrossed,
     type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
@@ -32,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
     { href: '/dashboard/requests', label: 'Solicitudes', icon: Bell, roles: ['ADMIN', 'CASHIER'] },
     { href: '/dashboard/staff', label: 'Personal', icon: Users, roles: ['ADMIN'] },
     { href: '/dashboard/settings', label: 'Configuración', icon: Settings, roles: ['ADMIN'] },
+    { href: '/dashboard/menu', label: 'Carta', icon: UtensilsCrossed, roles: ['ADMIN'] },
 ];
 
 function isActive(pathname: string, href: string) {

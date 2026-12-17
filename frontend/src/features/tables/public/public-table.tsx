@@ -8,6 +8,7 @@ import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingSkeleton } from '@/components/common/loading-skeleton';
 import { CustomerActionBar } from '@/features/service-requests/customer/customer-action-bar';
 import { ApiError, api } from '@/lib/api-client';
+import { CustomerMenu } from '@/features/menu/customer-menu';
 
 export type PublicTableData = {
   table: {
@@ -83,7 +84,7 @@ export function PublicTable({ qrToken }: { qrToken: string }) {
         ) : null}
       </header>
 
-      {/* Aquí agrega Valen la carta (features/menu). Valen también pasa a la barra sus botones de cuenta. */}
+      <CustomerMenu qrToken={qrToken} />
       <CustomerActionBar qrToken={qrToken} />
     </main>
   );
