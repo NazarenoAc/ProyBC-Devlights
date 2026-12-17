@@ -25,6 +25,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { useSession } from '@/features/auth/use-session';
+import { TableConsumptions } from '@/features/bills/table-consumptions';
 import { STATUS_META, TYPE_META } from '@/features/service-requests/request-meta';
 import { useOpenRequestsByTable } from '@/features/service-requests/use-requests-by-table';
 import { useNow } from '@/hooks/use-now';
@@ -241,6 +242,7 @@ function DetailContent({
                             {openingSourceLabel(active.openingSource)} · desde las{' '}
                             {formatTime(active.openedAt, timeZone)}
                         </p>
+                        <TableConsumptions sessionId={active.id} />
                     </section>
                 ) : null}
 

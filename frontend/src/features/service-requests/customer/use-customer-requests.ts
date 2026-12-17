@@ -50,6 +50,7 @@ export function useCustomerRequests(qrToken: string, enabled: boolean) {
             connectedBefore = true;
         });
         socket.on('service-request:updated', refresh);
+        socket.on('bill:updated', () => void queryClient.invalidateQueries({ queryKey: ['customer-bill', qrToken] }));
         socket.on('connect_error', (error) => {
             if (error.message === 'unauthorized') {
                 void queryClient.invalidateQueries({ queryKey: customerSessionKey(qrToken) });

@@ -9,9 +9,10 @@ import { createProductSchema, listProductsQuery, updateProductSchema } from './p
 // The menu is managed by the admin only.
 export const productsRouter = Router();
 
-productsRouter.use(authenticate, authorize('ADMIN'));
+productsRouter.use(authenticate);
 
-productsRouter.get('/', validate({ query: listProductsQuery }), list);
+productsRouter.get('/', authorize('ADMIN', 'CASHIER'), validate({ query: listProductsQuery }), list);
+productsRouter.use(authorize('ADMIN')); // todo lo de abajo, solo admin
 productsRouter.post('/', validate({ body: createProductSchema }), create);
 productsRouter.get('/:id', validate({ params: idParams }), get);
 productsRouter.patch('/:id', validate({ params: idParams, body: updateProductSchema }), update);

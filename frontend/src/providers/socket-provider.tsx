@@ -52,6 +52,7 @@ export function SocketProvider({ children }: { children: ReactNode }) {
         socket.on('table-session:opened', refreshOperation);
         socket.on('table-session:closed', refreshOperation);
         socket.on('table:updated', refreshOperation);
+        socket.on('bill:updated', refreshOperation);
 
         return () => {
             socket.close();

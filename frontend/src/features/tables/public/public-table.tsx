@@ -6,7 +6,7 @@ import { QrCode, UtensilsCrossed } from 'lucide-react';
 import { EmptyState } from '@/components/common/empty-state';
 import { ErrorMessage } from '@/components/common/error-message';
 import { LoadingSkeleton } from '@/components/common/loading-skeleton';
-import { CustomerActionBar } from '@/features/service-requests/customer/customer-action-bar';
+import { CustomerBill } from '@/features/bills/customer-bill';
 import { ApiError, api } from '@/lib/api-client';
 import { CustomerMenu } from '@/features/menu/customer-menu';
 
@@ -85,7 +85,7 @@ export function PublicTable({ qrToken }: { qrToken: string }) {
       </header>
 
       <CustomerMenu qrToken={qrToken} />
-      <CustomerActionBar qrToken={qrToken} />
+      <CustomerBill qrToken={qrToken} />
     </main>
   );
 }
