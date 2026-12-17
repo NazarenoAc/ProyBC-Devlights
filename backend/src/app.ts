@@ -17,6 +17,8 @@ import { tablesRouter } from './modules/tables/tables.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { categoriesRouter } from './modules/categories/categories.routes.js';
 import { productsRouter } from './modules/products/products.routes.js';
+import { billsPublicRouter, billsRouter } from './modules/bills/bills.routes.js';
+import { consumptionsRouter } from './modules/consumptions/consumptions.routes.js';
 
 export const app = express();
 
@@ -46,6 +48,9 @@ app.use('/api/v1/public', serviceRequestsPublicRouter);
 app.use('/api/v1/service-requests', serviceRequestsRouter);
 app.use('/api/v1/categories', categoriesRouter);
 app.use('/api/v1/products', productsRouter);
+app.use('/api/v1/table-sessions', consumptionsRouter);
+app.use('/api/v1/table-sessions', billsRouter);
+app.use('/api/v1/public', billsPublicRouter);
 
 app.use(notFound);
 app.use(errorHandler);

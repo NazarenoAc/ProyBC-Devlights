@@ -10,7 +10,8 @@ export type SocketEvent =
   | 'service-request:updated'
   | 'table-session:opened'
   | 'table-session:closed'
-  | 'table:updated';
+  | 'table:updated'
+  | 'bill:updated';
 
 const staffRoom = (establishmentId: string) => `establishment:${establishmentId}:staff`;
 const customerRoom = (tableSessionId: string) => `table-session:${tableSessionId}:customer`;
