@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { model, Schema, type InferSchemaType } from 'mongoose';
 
 // Operational state of a table. It is never stored: AVAILABLE/INACTIVE come from isActive
-// and archivedAt, and OCCUPIED is derived from an active session (added in a later step).
+// and archivedAt, and OCCUPIED is derived from an active table session.
 export const TABLE_STATUSES = ['AVAILABLE', 'OCCUPIED', 'INACTIVE'] as const;
 export type TableStatus = (typeof TABLE_STATUSES)[number];
 
@@ -19,7 +19,7 @@ const tableSchema = new Schema(
     // Logical deletion: archived tables are kept for history and never appear in normal operation.
     archivedAt: { type: Date, default: null },
     // Bumped inside every transaction that changes this table, so concurrent operations conflict
-    // instead of both succeeding (used by withTableLock from the session step onwards).
+    // instead of both succeeding (see withTableLock).
     operationVersion: { type: Number, required: true, default: 0 },
   },
   { timestamps: true },

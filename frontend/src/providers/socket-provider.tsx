@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { sessionKey } from '@/features/auth/use-session';
-import { overviewKey } from '@/features/dashboard/use-dashboard-overview';
 import { SERVICE_REQUESTS_KEY } from '@/features/service-requests/use-service-requests';
 import { createSocket } from '@/lib/socket';
 
@@ -28,7 +27,8 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
         function refreshOperation() {
             void queryClient.invalidateQueries({ queryKey: SERVICE_REQUESTS_KEY });
-            void queryClient.invalidateQueries({ queryKey: overviewKey });
+            // Indicators and recent activity of the dashboard.
+            void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
             // Screens of tables and sessions use these prefixes.
             void queryClient.invalidateQueries({ queryKey: ['tables'] });
             void queryClient.invalidateQueries({ queryKey: ['table-sessions'] });
@@ -49,7 +49,9 @@ export function SocketProvider({ children }: { children: ReactNode }) {
 
         socket.on('service-request:created', refreshOperation);
         socket.on('service-request:updated', refreshOperation);
+        socket.on('table-session:opened', refreshOperation);
         socket.on('table-session:closed', refreshOperation);
+        socket.on('table:updated', refreshOperation);
 
         return () => {
             socket.close();

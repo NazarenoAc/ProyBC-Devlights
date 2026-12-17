@@ -5,6 +5,7 @@ import {
     BellOff,
     BellRing,
     LayoutDashboard,
+    LayoutGrid,
     LogOut,
     Menu,
     Settings,
@@ -30,6 +31,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; roles: UserRole[
 // Solo van los módulos que ya existen. Se suman a medida que se implementan.
 const NAV_ITEMS: NavItem[] = [
     { href: '/dashboard', label: 'Inicio', icon: LayoutDashboard, roles: ['ADMIN', 'CASHIER'] },
+    { href: '/dashboard/tables', label: 'Mesas', icon: LayoutGrid, roles: ['ADMIN', 'CASHIER'] },
     { href: '/dashboard/requests', label: 'Solicitudes', icon: Bell, roles: ['ADMIN', 'CASHIER'] },
     { href: '/dashboard/staff', label: 'Personal', icon: Users, roles: ['ADMIN'] },
     { href: '/dashboard/settings', label: 'Configuración', icon: Settings, roles: ['ADMIN'] },

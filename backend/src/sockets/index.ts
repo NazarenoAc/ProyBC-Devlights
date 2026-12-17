@@ -8,7 +8,9 @@ import { authenticateSocket, type SocketIdentity } from './socket-auth.js';
 export type SocketEvent =
   | 'service-request:created'
   | 'service-request:updated'
-  | 'table-session:closed';
+  | 'table-session:opened'
+  | 'table-session:closed'
+  | 'table:updated';
 
 const staffRoom = (establishmentId: string) => `establishment:${establishmentId}:staff`;
 const customerRoom = (tableSessionId: string) => `table-session:${tableSessionId}:customer`;

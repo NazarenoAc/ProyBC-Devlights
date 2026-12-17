@@ -27,7 +27,7 @@ export function toTableSessionDto(session: TableSession & { _id: Types.ObjectId 
 
 // The cashier occupies a table by hand, for a group that does not use the QR.
 export async function openSession(auth: Auth, tableId: string, guestCount: number | undefined) {
-  return withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
+  const dto = await withTableLock({ establishmentId: auth.establishmentId, tableId }, async (table, session) => {
     if (!table.isActive) throw new HttpError(409, 'La mesa está desactivada');
 
     const occupied = await TableSessionModel.exists({
@@ -72,6 +72,9 @@ export async function openSession(auth: Auth, tableId: string, guestCount: numbe
     );
     return toTableSessionDto(created);
   });
+
+  emitToStaff(auth.establishmentId, 'table-session:opened', { tableSessionId: dto.id, tableId: dto.tableId });
+  return dto;
 }
 
 // Frees the table: closes the session, logs out its customers and invalidates the PIN.
